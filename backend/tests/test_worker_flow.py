@@ -143,3 +143,14 @@ def test_destino_simulado_aplica_la_misma_key_una_sola_vez():
         assert http.post("http://x/ingest", json={"a": 1}, headers={"Idempotency-Key": "k"}).status_code == 200
     assert mock.applied_count("k") == 1 and mock.duplicate_applications() == 0
     assert len(mock.received) == 1
+
+
+def test_payload_con_tipos_inesperados_va_a_fallidos_y_no_frena_al_resto(client, session_factory, settings, clock):
+    post_webhook(client, payload={"repository": "no-es-un-objeto"}, delivery="malo")
+    post_webhook(client, delivery="bueno")
+    http, _ = make_http([200])
+    run(session_factory, settings, http, clock)
+    with session_factory() as s:
+        got = {e.delivery_id: (e.status, e.last_error) for e in s.scalars(select(Event))}
+    assert got["bueno"] == ("delivered", None)
+    assert got["malo"][0] == "dead" and "payload no procesable" in got["malo"][1]

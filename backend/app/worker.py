@@ -23,10 +23,8 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def _deliver(http: httpx.Client, settings: Settings, ev, now: datetime):
+def _deliver(http: httpx.Client, settings: Settings, ev, body: dict):
     """POST al destino. Devuelve (http_status|None, error|None, retry_after_header|None, ms)."""
-    body = outbound(settings.downstream_format, ev.id, ev.event_type, json.loads(ev.payload),
-                    ev.received_at.isoformat())
     t0 = time.perf_counter()
     try:
         r = http.post(settings.downstream_url, json=body, headers={"Idempotency-Key": ev.id},
@@ -46,9 +44,17 @@ def process_once(session_factory: sessionmaker, settings: Settings, http: httpx.
         claimed = repository.claim_due(s, clock(), settings.lock_seconds, settings.batch_size)
         batch = [(e.id, e) for e in claimed]
     for event_id, ev in batch:
-        status, error, retry_after, ms = _deliver(http, settings, ev, clock())
+        try:
+            body = outbound(settings.downstream_format, ev.id, ev.event_type, json.loads(ev.payload),
+                            ev.received_at.isoformat())
+        except (AttributeError, TypeError) as exc:
+            # Payload firmado pero con tipos inesperados: reintentar no lo arregla y no debe tumbar al worker.
+            status, error, retry_after, ms = None, f"payload no procesable: {exc}", None, 0
+            outcome = Outcome.DEAD
+        else:
+            status, error, retry_after, ms = _deliver(http, settings, ev, body)
+            outcome = classify(status)
         now = clock()
-        outcome = classify(status)
         attempt_no = ev.attempts + 1
         next_at = None
         if outcome is Outcome.DELIVERED:

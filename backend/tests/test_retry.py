@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from app.retry import Outcome, backoff_delay, classify, parse_retry_after
+from app.retry import MAX_RETRY_AFTER, Outcome, backoff_delay, classify, parse_retry_after
 
 
 def test_backoff_sin_jitter_es_exponencial():
@@ -46,3 +46,14 @@ def test_retry_after_invalido_o_ausente():
     assert parse_retry_after(None, now) is None
     assert parse_retry_after("basura", now) is None
     assert parse_retry_after("-5", now) is None
+
+
+def test_retry_after_fecha_http_con_reloj_ingenuo():
+    # El worker pasa UTC sin zona horaria (SQLite no la guarda).
+    assert parse_retry_after("Thu, 01 Jan 2026 00:01:00 GMT", datetime(2026, 1, 1)) == 60
+
+
+def test_retry_after_enorme_se_acota():
+    now = datetime(2026, 1, 1)
+    assert parse_retry_after("9" * 30, now) == MAX_RETRY_AFTER
+    assert parse_retry_after("Fri, 01 Jan 2999 00:00:00 GMT", now) == MAX_RETRY_AFTER
