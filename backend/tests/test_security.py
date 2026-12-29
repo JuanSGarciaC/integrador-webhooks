@@ -39,3 +39,7 @@ def test_cuerpo_alterado():
 
 def test_secreto_vacio_rechaza_todo():
     assert not verify_signature("", BODY, sign(secret=""))
+
+
+def test_firma_no_ascii_se_rechaza_sin_error():
+    assert not verify_signature(SECRET, BODY, "sha256=\xe9")

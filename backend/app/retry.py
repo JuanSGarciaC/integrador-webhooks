@@ -28,16 +28,21 @@ def classify(http_status: int | None) -> Outcome:
     return Outcome.DEAD
 
 
+MAX_RETRY_AFTER = 86_400.0  # un día: una espera absurda del destino no debe desbordar la fecha
+
+
 def parse_retry_after(value: str | None, now: datetime) -> float | None:
     if not value:
         return None
     value = value.strip()
-    if value.isdigit():
-        return float(value)
+    if value.isdecimal():
+        return min(MAX_RETRY_AFTER, float(value))
     try:
         when = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
     if when.tzinfo is None:
         when = when.replace(tzinfo=timezone.utc)
-    return max(0.0, (when - now).total_seconds())
+    if now.tzinfo is None:  # el worker usa UTC ingenuo
+        now = now.replace(tzinfo=timezone.utc)
+    return min(MAX_RETRY_AFTER, max(0.0, (when - now).total_seconds()))
