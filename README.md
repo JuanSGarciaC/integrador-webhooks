@@ -204,7 +204,7 @@ Valores por defecto: base 2 s, factor 2, tope 5 min, jitter completo. Viven en `
 
 | Capa | Qué | Reloj | Resultado medido (local) |
 |---|---|---|---|
-| Unitarias e integración | `backend/tests/` con `pytest` | virtual (`FakeClock`, jitter fijo, sin `sleep`) | **115 pruebas** y **94 % de cobertura de línea** (2026-11-21) |
+| Unitarias e integración | `backend/tests/` con `pytest` | virtual (`FakeClock`, jitter fijo, sin `sleep`) | **119 pruebas** y **95 % de cobertura de línea** (2026-12-29) |
 | Contrato | Newman, `docs/postman/` y `--check` de `openapi.json` | real | 13 peticiones, 13 aserciones, 0 fallos (2026-11-11) |
 | E2E API | `backend/tests_e2e/` contra el contenedor | **real** | 9 pruebas pasan (2026-11-11) |
 | E2E panel | Playwright, `frontend/e2e/`: flujo, reproceso y token (3) y efectos (10) | **real**; el count-up usa reloj inyectado (`page.clock`) | **13 pruebas** pasan (2026-11-21, contra la demo local sin contenedor) |
