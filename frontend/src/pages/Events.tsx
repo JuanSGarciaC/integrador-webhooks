@@ -37,33 +37,35 @@ export function Events() {
       {error && <ErrorNote message={error} />}
       {data && data.items.length === 0 && (
         <p className="empty">
-          Aún no hay eventos. Crea uno desde «Simular» (demo) o con <code>python scripts/send_webhook.py</code>.
+          {data.total > 0 ? "Ya no hay eventos en esta página." : status || type ? "Ningún evento con este filtro."
+            : <>Aún no hay eventos. Crea uno desde «Simular» (demo) o con <code>python scripts/send_webhook.py</code>.</>}
         </p>
       )}
       {data && data.items.length > 0 && (
-        <>
-          <table>
-            <thead>
-              <tr><th>Recibido</th><th>Tipo</th><th>Estado</th><th>Intentos</th><th>Último error</th></tr>
-            </thead>
-            <tbody>
-              {data.items.map((e) => (
-                <tr key={e.id}>
-                  <td><a href={`#/events/${e.id}`}>{fmtDate(e.received_at)}</a></td>
-                  <td>{e.event_type}</td>
-                  <td><StatusBadge status={e.status} /></td>
-                  <td>{e.attempts}</td>
-                  <td>{e.last_error ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="pager">
-            <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Anterior</button>
-            <span>{offset + 1}–{Math.min(offset + PAGE, data.total)} de {data.total}</span>
-            <button disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)}>Siguiente</button>
-          </div>
-        </>
+        <table>
+          <thead>
+            <tr><th>Recibido</th><th>Tipo</th><th>Estado</th><th>Intentos</th><th>Último error</th></tr>
+          </thead>
+          <tbody>
+            {data.items.map((e) => (
+              <tr key={e.id}>
+                <td><a href={`#/events/${e.id}`}>{fmtDate(e.received_at)}</a></td>
+                <td>{e.event_type}</td>
+                <td><StatusBadge status={e.status} /></td>
+                <td>{e.attempts}</td>
+                <td>{e.last_error ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {/* También con la página vacía (p. ej. tras reprocesar): si no, no habría cómo volver. */}
+      {data && data.total > 0 && (
+        <div className="pager">
+          <button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Anterior</button>
+          <span>{data.items.length ? `${offset + 1}–${offset + data.items.length}` : "0"} de {data.total}</span>
+          <button disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)}>Siguiente</button>
+        </div>
       )}
     </section>
   );

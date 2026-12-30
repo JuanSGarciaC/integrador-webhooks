@@ -196,6 +196,6 @@ a.node:hover { border-color: var(--c); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *, ::before, ::after { transition: none !important; animation: none !important; } /* «*» no incluye los pseudoelementos */
   .how-steps li:not([aria-current="step"]) { opacity: 1; }
 }

@@ -55,7 +55,10 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Saltar al contenido</a>
+      {/* El hash es la ruta: sin preventDefault, «#main» cambiaría de vista. */}
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")!.focus(); }}>
+        Saltar al contenido
+      </a>
       <header ref={header}>
         <a className="brand" href="#/">
           <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
@@ -77,7 +80,7 @@ export default function App() {
         </nav>
         <TokenField />
       </header>
-      <main id="main">{page}</main>
+      <main id="main" tabIndex={-1}>{page}</main>
     </>
   );
 }
