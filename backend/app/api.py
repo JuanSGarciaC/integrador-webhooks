@@ -17,6 +17,7 @@ from app import repository
 from app.auth import admin, reader
 from app.config import Settings
 from app.demo import RateLimiter, build_payload, client_ip
+from app.limits import LimitBody
 from app.mapping import SUPPORTED, TRIAJE, accepts, outbound
 from app.models import Event
 from app.schemas import (AttemptOut, DemoInfo, Detail, EventDetail, EventOut, EventPage, EventType,
@@ -43,6 +44,7 @@ def _json(code: int, **body) -> JSONResponse:
 
 def create_app(settings: Settings, session_factory: sessionmaker, clock: Callable) -> FastAPI:
     app = FastAPI(title="Integrador de webhooks", version="1.0.0")
+    app.add_middleware(LimitBody, max_bytes=settings.max_body_bytes)
     router = APIRouter()
     can_read = [Depends(reader(settings))]
     _401 = {401: {"model": Detail}}
@@ -54,22 +56,10 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
     @router.post("/webhooks/github", status_code=202, tags=["webhooks"],
                  responses={200: {"description": "Duplicado"}, 400: {}, 401: {}, 413: {}})
     async def github_webhook(request: Request):
-        declared = request.headers.get("content-length")
-        if declared and declared.isdigit() and int(declared) > settings.max_body_bytes:
-            return _json(413, detail="cuerpo demasiado grande")
-        # Sin Content-Length (envío por trozos) el límite se aplica al leer: aún no se ha comprobado la firma.
-        body = bytearray()
-        async for chunk in request.stream():
-            body += chunk
-            if len(body) > settings.max_body_bytes:
-                return _json(413, detail="cuerpo demasiado grande")
-        return await ingest(bytes(body), request.headers)
+        return await ingest(await request.body(), request.headers)
 
     async def ingest(body: bytes, headers) -> JSONResponse:
         """Camino único de entrada: lo usan el webhook real y el simulador de la demo."""
-        if len(body) > settings.max_body_bytes:
-            return _json(413, detail="cuerpo demasiado grande")
-
         if not verify_signature(settings.webhook_secret, body,
                                 headers.get("x-hub-signature-256")):
             return _json(401, detail="firma inválida o ausente")
@@ -163,7 +153,7 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
                 return excess <= 0 or repository.purge_oldest_final(s, excess) == excess
 
         @router.post("/api/demo/simulate", status_code=202, tags=["demo"], dependencies=can_read,
-                     responses={**_401, 422: {}, 429: {"model": Detail}},
+                     responses={**_401, 413: {"model": Detail}, 422: {}, 429: {"model": Detail}},
                      description="Solo existe con DEMO_MODE: crea un evento ficticio firmado "
                                  "que entra por el mismo camino que POST /webhooks/github.")
         async def simulate(data: SimulateIn, request: Request):

@@ -7,7 +7,8 @@ set -euo pipefail
 python -c "from app.config import load_settings; from app.database import make_engine, init_db; init_db(make_engine(load_settings().database_url))"
 
 # bash es PID 1: sin trap no reenvía SIGTERM y cada redeploy esperaría al SIGKILL.
-trap 'kill 0' TERM INT
+# `kill 0` también señala a este bash: se quita el trap antes para que no se dispare otra vez.
+trap 'trap - TERM INT; kill 0' TERM INT
 
 uvicorn mock_downstream.main:app --host 127.0.0.1 --port 9000 --log-level warning &
 python -m app.worker &

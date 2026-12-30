@@ -49,6 +49,12 @@ def test_cuerpo_invalido_422(demo):
     assert r.status_code == 422
 
 
+def test_cuerpo_grande_413(demo, session_factory):
+    r = demo.post("/api/demo/simulate", json={"scenario": "ok", "relleno": "x" * 5000})
+    assert r.status_code == 413 and r.json()["detail"]
+    assert events(session_factory) == []
+
+
 def test_simulate_no_existe_fuera_de_demo(make_client):
     r = make_client(headers=AUTH).post("/api/demo/simulate", json={"scenario": "ok"})
     assert r.status_code == 404

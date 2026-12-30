@@ -34,7 +34,7 @@ Límites de la demo: los datos son ficticios y se borran cuando el servicio se d
 
 | Capacidad | Cómo |
 |---|---|
-| Seguridad de entrada | Firma HMAC-SHA256 sobre el cuerpo crudo, comparación en tiempo constante, límite de tamaño (`413`), también si el cuerpo llega por trozos |
+| Seguridad de entrada | Firma HMAC-SHA256 sobre el cuerpo crudo, comparación en tiempo constante, límite de tamaño (`413`) en todas las rutas, también si el cuerpo llega por trozos |
 | Idempotencia | Unicidad por `(source, delivery_id)`: un reenvío responde `200` y no crea otro registro |
 | Respuesta rápida | `202` al guardar; la entrega ocurre en un worker aparte (patrón *outbox*, la BD es la cola) |
 | Reintentos | Espera exponencial con jitter completo, respeta `Retry-After`; solo `5xx`, `429` y timeout |
@@ -206,7 +206,7 @@ Valores por defecto: base 2 s, factor 2, tope 5 min, jitter completo. Viven en `
 
 | Capa | Qué | Reloj | Resultado medido (local) |
 |---|---|---|---|
-| Unitarias e integración | `backend/tests/` con `pytest` | virtual (`FakeClock`, jitter fijo, sin `sleep`) | **123 pruebas** y **95 % de cobertura de línea** (2026-12-29) |
+| Unitarias e integración | `backend/tests/` con `pytest` | virtual (`FakeClock`, jitter fijo, sin `sleep`) | **124 pruebas** y **95 % de cobertura de línea** (2026-12-29) |
 | Contrato | Newman, `docs/postman/` y `--check` de `openapi.json` | real | 13 peticiones, 13 aserciones, 0 fallos (2026-11-11) |
 | E2E API | `backend/tests_e2e/` contra el contenedor | **real** | 9 pruebas pasan (2026-11-11) |
 | E2E panel | Playwright, `frontend/e2e/`: flujo, reproceso y token (3), efectos (10) y robustez (7: respuestas lentas o fallidas, teclado y movimiento reducido) | **real**; el count-up usa reloj inyectado (`page.clock`) | **20 pruebas** pasan (2026-12-29, contra la demo local sin contenedor) |
