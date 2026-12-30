@@ -13,6 +13,8 @@ def panel(tmp_path, make_client):
 def test_panel_servido_en_raiz(panel):
     r = panel.get("/")
     assert r.status_code == 200 and "panel" in r.text
+    assert r.headers["Cache-Control"] == "no-cache"  # tras un despliegue no se queda el panel anterior
+    assert panel.get("/", headers={"If-None-Match": r.headers["ETag"]}).status_code == 304
 
 
 def test_estaticos_no_tapan_api(panel):

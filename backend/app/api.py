@@ -26,6 +26,17 @@ from app.security import verify_signature
 log = logging.getLogger("integrador")
 
 
+class Panel(StaticFiles):
+    """El HTML se revalida siempre: sin Cache-Control el navegador puede seguir días con el panel anterior
+    tras un despliegue. Los assets llevan hash en el nombre y no lo necesitan."""
+
+    def file_response(self, *args, **kwargs):
+        r = super().file_response(*args, **kwargs)
+        if r.headers.get("content-type", "").startswith("text/html"):
+            r.headers["Cache-Control"] = "no-cache"
+        return r
+
+
 def _json(code: int, **body) -> JSONResponse:
     return JSONResponse(body, status_code=code)
 
@@ -38,7 +49,7 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
 
     @router.get("/health")
     def health():
-        return {"status": "ok"}
+        return {"status": "ok", **({"commit": settings.commit} if settings.commit else {})}
 
     @router.post("/webhooks/github", status_code=202, tags=["webhooks"],
                  responses={200: {"description": "Duplicado"}, 400: {}, 401: {}, 413: {}})
@@ -167,5 +178,5 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
     app.include_router(router)
     if settings.demo_mode and settings.static_dir and os.path.isdir(settings.static_dir):
         # Se monta al final: las rutas de la API tienen prioridad sobre los estáticos.
-        app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="panel")
+        app.mount("/", Panel(directory=settings.static_dir, html=True), name="panel")
     return app
