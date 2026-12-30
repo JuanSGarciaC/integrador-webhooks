@@ -13,12 +13,13 @@ export function EventDetail({ id, destination }: { id: string; destination: stri
     [id],
     live ? 1000 : 0,
   );
-  if (error) return <><a className="back" href="#/events">← Volver</a><ErrorNote message={error} /></>;
+  if (error && !ev) return <><a className="back" href="#/events">← Volver</a><ErrorNote message={error} /></>;
   if (!ev) return <p>Cargando…</p>;
   const history = ev.attempt_history;
   return (
     <section aria-labelledby="t">
       <a className="back" href="#/events">← Volver a eventos</a>
+      {error && <ErrorNote message={error} />}
       <div className="title-row">
         <h2 id="t">Evento <code>{ev.event_type}</code> <StatusBadge status={ev.status} /></h2>
         {live && <span className="pill live" role="status">En vivo</span>}

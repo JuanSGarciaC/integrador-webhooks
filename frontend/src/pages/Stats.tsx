@@ -6,7 +6,7 @@ const sec = (v: number) => `${v.toFixed(1)} s`;
 
 export function Stats() {
   const { data: s, error } = useFetch(api.stats, [], 5000);
-  if (error) return <ErrorNote message={error} />;
+  if (error && !s) return <ErrorNote message={error} />;
   if (!s) return <p>Cargando…</p>;
   if (s.total === 0)
     return <p className="empty">Aún no hay datos. Crea eventos desde «Simular» (demo) o con <code>python scripts/send_webhook.py</code>.</p>;
@@ -14,6 +14,7 @@ export function Stats() {
     <section aria-labelledby="t">
       <h2 id="t">Estadísticas</h2>
       <p className="lead">Calculadas en el servidor sobre los eventos guardados (<code>GET /api/stats</code>).</p>
+      {error && <ErrorNote message={error} />}
       <div className="cards">
         <div className="card"><span>Total</span><strong><CountUp value={s.total} format={(n) => String(Math.round(n))} /></strong></div>
         <div className="card"><span>Entregados</span><strong><CountUp value={s.delivered_ratio} format={(n) => `${(n * 100).toFixed(1)} %`} /></strong></div>

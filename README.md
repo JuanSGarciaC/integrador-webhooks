@@ -207,7 +207,7 @@ Valores por defecto: base 2 s, factor 2, tope 5 min, jitter completo. Viven en `
 | Unitarias e integración | `backend/tests/` con `pytest` | virtual (`FakeClock`, jitter fijo, sin `sleep`) | **119 pruebas** y **95 % de cobertura de línea** (2026-12-29) |
 | Contrato | Newman, `docs/postman/` y `--check` de `openapi.json` | real | 13 peticiones, 13 aserciones, 0 fallos (2026-11-11) |
 | E2E API | `backend/tests_e2e/` contra el contenedor | **real** | 9 pruebas pasan (2026-11-11) |
-| E2E panel | Playwright, `frontend/e2e/`: flujo, reproceso y token (3) y efectos (10) | **real**; el count-up usa reloj inyectado (`page.clock`) | **13 pruebas** pasan (2026-11-21, contra la demo local sin contenedor) |
+| E2E panel | Playwright, `frontend/e2e/`: flujo, reproceso y token (3), efectos (10) y robustez (7: respuestas lentas o fallidas, teclado y movimiento reducido) | **real**; el count-up usa reloj inyectado (`page.clock`) | **20 pruebas** pasan (2026-12-29, contra la demo local sin contenedor) |
 | E2E conexión | `tests_e2e/test_triaje_e2e.py` contra integrador + triaje (`docker-compose.triaje.yml`) | **real** | 2 pruebas pasan (2026-11-11) |
 
 - Sin prueba unitaria: `app/main.py` y el bucle `run_forever` del worker. Los cubren los E2E, que arrancan la imagen real.

@@ -80,6 +80,7 @@ export default function Flow({ event, stats, focus, destination }: Props) {
     }
     if (status !== "received") {
       if (!wasAtWorker) route.push("q_w");
+      else if (status === "processing") route.push("w_q", "q_w"); // falló y volvió a tomarse entre dos sondeos
       const end = status && END[status];
       if (end) route.push(end);
     } else if (!first) return; // reproceso: vuelve a la cola sin recorrido

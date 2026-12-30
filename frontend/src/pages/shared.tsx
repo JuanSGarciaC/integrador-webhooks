@@ -39,8 +39,18 @@ export const fmtDate = (iso: string | null) =>
 export function useFetch<T>(load: () => Promise<T>, deps: unknown[], every = 0) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sent = useRef(0);
+  const applied = useRef(0);
   const run = useCallback(() => {
-    load().then((d) => { setData(d); setError(null); }, (e: Error) => setError(e.message));
+    const n = ++sent.current;
+    // Una respuesta lenta no pisa la de una petición posterior (otro filtro u otro sondeo).
+    const settle = (d: T | null, e: string | null) => {
+      if (n < applied.current) return;
+      applied.current = n;
+      if (d !== null) setData(d);
+      setError(e);
+    };
+    load().then((d) => settle(d, null), (e: Error) => settle(null, e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(() => {
