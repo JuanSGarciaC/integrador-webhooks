@@ -46,7 +46,13 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
         declared = request.headers.get("content-length")
         if declared and declared.isdigit() and int(declared) > settings.max_body_bytes:
             return _json(413, detail="cuerpo demasiado grande")
-        return await ingest(await request.body(), request.headers)
+        # Sin Content-Length (envío por trozos) el límite se aplica al leer: aún no se ha comprobado la firma.
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > settings.max_body_bytes:
+                return _json(413, detail="cuerpo demasiado grande")
+        return await ingest(bytes(body), request.headers)
 
     async def ingest(body: bytes, headers) -> JSONResponse:
         """Camino único de entrada: lo usan el webhook real y el simulador de la demo."""
@@ -106,7 +112,7 @@ def create_app(settings: Settings, session_factory: sessionmaker, clock: Callabl
             try:
                 sent = outbound(settings.downstream_format, ev.id, ev.event_type, json.loads(ev.payload),
                                 ev.received_at.isoformat())
-            except (AttributeError, TypeError):  # payload firmado pero con tipos inesperados
+            except (AttributeError, TypeError, ValueError):  # payload firmado pero con tipos o valores inesperados
                 sent = {}
             return EventDetail(**data, payload=ev.payload, outbound=sent,
                                attempt_history=[AttemptOut.model_validate(a) for a in ev.attempt_log])

@@ -1,3 +1,5 @@
+import json
+
 SUPPORTED = {"push", "issues", "pull_request", "ping"}
 
 
@@ -71,5 +73,9 @@ def outbound(fmt: str, event_id: str, event_type: str, payload: dict, received_a
     """Lo que el worker envía al destino; el detalle del panel muestra lo mismo.
     Un evento que triaje no acepta (guardado antes de cambiar de formato) conserva el resumen."""
     if fmt == TRIAJE and accepts(fmt, event_type, payload):
-        return to_triaje(payload)
-    return normalize(event_id, event_type, payload, received_at)
+        body = to_triaje(payload)
+    else:
+        body = normalize(event_id, event_type, payload, received_at)
+    # json.loads acepta valores que no se pueden volver a enviar (NaN, medio par UTF-16): ValueError aquí.
+    json.dumps(body, ensure_ascii=False, allow_nan=False).encode()
+    return body
