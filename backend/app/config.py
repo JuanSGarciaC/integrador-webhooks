@@ -10,6 +10,7 @@ class Settings:
     demo_rate_per_minute: int = 10
     demo_max_events: int = 500
     static_dir: str = ""
+    commit: str = ""  # commit desplegado; lo pone Render (RENDER_GIT_COMMIT), vacío en local
     client_ip_header: str = ""  # cabecera fiable con la IP real, p. ej. True-Client-IP en Render
     database_url: str = "sqlite:///./webhooks.db"
     downstream_url: str = "http://127.0.0.1:9000/ingest"
@@ -53,6 +54,7 @@ def load_settings() -> Settings:
         demo_rate_per_minute=int(e("DEMO_RATE_PER_MINUTE", d.demo_rate_per_minute)),
         demo_max_events=int(e("DEMO_MAX_EVENTS", d.demo_max_events)),
         static_dir=e("STATIC_DIR", d.static_dir),
+        commit=e("RENDER_GIT_COMMIT", d.commit),
         client_ip_header=e("CLIENT_IP_HEADER", d.client_ip_header),
         database_url=e("DATABASE_URL", d.database_url),
         downstream_url=e("DOWNSTREAM_URL", d.downstream_url),

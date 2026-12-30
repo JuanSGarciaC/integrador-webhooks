@@ -21,7 +21,7 @@ Revisa que `WEBHOOK_SECRET` coincida con el secreto del webhook en GitHub y que 
 
 ## Demo pública (Render)
 1. **Desplegar:** en Render, *New → Blueprint* sobre este repositorio (usa `render.yaml`). Render genera `WEBHOOK_SECRET` y `ADMIN_TOKEN`. El token admin se consulta en *Environment* del servicio.
-2. **Comprobar:** `GET /health` responde `{"status":"ok"}`; en el panel, «Simular → Falla 2 veces y se recupera» llega a Entregado con 3 intentos.
+2. **Comprobar:** `GET /health` responde `{"status":"ok","commit":"…"}` con el commit que se quería desplegar (`git rev-parse origin/main`); en el panel, «Simular → Falla 2 veces y se recupera» llega a Entregado con 3 intentos.
 3. **Rotar el token admin** (si se filtró): *Environment → ADMIN_TOKEN → Generate* y redeploy. Los paneles abiertos pierden el rol admin al recargar.
 4. **«demo llena» (`429`):** todos los eventos guardados siguen en curso. Se libera sola cuando terminan o cuando el servicio se duerme.
 5. **El contenedor se reinicia en bucle:** revisa los logs; si dice `DEMO_MODE exige WEBHOOK_SECRET y ADMIN_TOKEN`, faltan esas variables.

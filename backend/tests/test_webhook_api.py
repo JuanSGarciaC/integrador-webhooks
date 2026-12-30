@@ -1,5 +1,6 @@
 from sqlalchemy import select
 
+from app.config import load_settings
 from app.models import Event
 from tests.conftest import post_webhook, sign
 
@@ -67,5 +68,8 @@ def test_ping_aceptado(client):
     assert post_webhook(client, event="ping", payload={"zen": "hola"}, delivery="p1").status_code == 202
 
 
-def test_health(client):
-    assert client.get("/health").json() == {"status": "ok"}
+def test_health(client, make_client, monkeypatch):
+    assert client.get("/health").json() == {"status": "ok"}  # en local no hay commit
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "abc123")  # así lo entrega Render
+    desplegado = make_client(commit=load_settings().commit)
+    assert desplegado.get("/health").json() == {"status": "ok", "commit": "abc123"}

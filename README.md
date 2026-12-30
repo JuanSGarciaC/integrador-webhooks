@@ -20,6 +20,8 @@ Servicio que **recibe webhooks de GitHub**, comprueba que son auténticos, **los
 
 La demo pública corre en un solo contenedor (API + worker + destino simulado + panel) en Render, con el blueprint [`render.yaml`](render.yaml).
 
+El despliegue es manual (`autoDeploy: false`): en el panel de Render, *Manual Deploy → Deploy latest commit*. Para saber qué versión corre, compara el campo `commit` de [`/health`](https://integrador-webhooks-demo.onrender.com/health) con `git rev-parse origin/main`; si no aparece, la versión desplegada es anterior a este campo.
+
 Qué probar en la demo:
 1. **Cómo funciona**: baja por los 8 pasos del recorrido; el lienzo fijo de arriba ilumina la parte que se explica.
 2. **Simular**: elige un escenario (éxito, falla 2 veces y se recupera, `429` con `Retry-After`, timeout, rechazado `4xx`). El evento es ficticio, va firmado con HMAC y entra por el mismo camino que un webhook real de GitHub.
@@ -174,7 +176,7 @@ $env:DEMO_MODE="true"; $env:STATIC_DIR="..\frontend\dist"                # en ca
 | `GET /api/stats` | Conteos, intentos promedio, p50/p95 | `200` · `401` |
 | `GET /api/demo` | ¿Está activo el modo demo? ¿Cuál es el destino? (público) | `200` |
 | `POST /api/demo/simulate` | Solo con `DEMO_MODE`: crea un evento ficticio de un escenario | `202` · `401` · `422` · `429` |
-| `GET /health` | Estado del servicio | `200` |
+| `GET /health` | Estado del servicio y, en Render, `commit` desplegado | `200` |
 
 **Quién puede qué:**
 
