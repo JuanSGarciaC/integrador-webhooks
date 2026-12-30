@@ -7,8 +7,8 @@ Ejecutar: `cd backend && pytest --cov=app` · Contrato: `npx newman run docs/pos
 | Unitarias | `test_security.py` | firma válida, inválida, ausente, sin prefijo, hex en mayúsculas, cuerpo alterado, secreto vacío | HU-01 |
 | Unitarias | `test_retry.py` | espera exponencial con jitter inyectado, tope, clasificación HTTP, `Retry-After` (segundos y fecha) | HU-06, HU-07 |
 | Unitarias | `test_mapping.py` | normalización de cada tipo, sin payload completo, tipo no soportado | HU-05 |
-| Integración | `test_webhook_api.py` | `202`, `401`, `200` duplicado, `413`, `400` (JSON inválido, no objeto, tipo no soportado, sin delivery id) | HU-01–04 |
-| Flujo del worker | `test_worker_flow.py` | entrega a la primera; entrega tras 2 fallos; `4xx`→dead; agotar intentos; timeout; `429` con `Retry-After`; bloqueo vencido; misma `Idempotency-Key`; idempotencia del destino | HU-05–09 |
+| Integración | `test_webhook_api.py` | `202`, `401`, `200` duplicado, `413` (también por trozos), `400` (JSON inválido, no objeto, tipo no soportado, sin delivery id) | HU-01–04 |
+| Flujo del worker | `test_worker_flow.py` | entrega a la primera; entrega tras 2 fallos; `4xx`→dead; agotar intentos; timeout; `429` con `Retry-After`; bloqueo vencido; payload que no se puede reenviar→dead; misma `Idempotency-Key`; idempotencia del destino | HU-05–09 |
 | Reproceso y consulta | `test_replay.py` | dead→retrying→delivered; `409`; `404`; filtros y paginación; `422`; estadísticas | HU-10, HU-11 |
 | Autorización | `test_auth.py` | matriz de roles: lectura sin token `401` / en demo `200`, token incorrecto `401` también en demo, esquema no Bearer, replay solo admin, `ADMIN_TOKEN` vacío falla cerrado | Demo §2 |
 | Simulador | `test_simulate.py` | evento ficticio por el camino del webhook, `422`, `404` fuera de demo, límite por IP, `X-Forwarded-For` falseado, cabecera fiable, tope con purga solo de finales, purga que no borra un evento reprocesado a mitad | Demo §3 |

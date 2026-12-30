@@ -2,6 +2,7 @@ import json
 from datetime import timedelta
 
 import httpx
+import pytest
 from sqlalchemy import select
 
 from app.models import DeliveryAttempt, Event
@@ -154,3 +155,17 @@ def test_payload_con_tipos_inesperados_va_a_fallidos_y_no_frena_al_resto(client,
         got = {e.delivery_id: (e.status, e.last_error) for e in s.scalars(select(Event))}
     assert got["bueno"] == ("delivered", None)
     assert got["malo"][0] == "dead" and "payload no procesable" in got["malo"][1]
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"zen": "\\ud800"}',  # medio par UTF-16: no se puede codificar en UTF-8
+    b'{"zen": "x", "sender": {"login": NaN}}',  # Python lo acepta al leer, httpx no al enviar
+    '{"zen": "x"}'.encode("utf-16"),  # json.loads detecta UTF-16; el texto guardado ya no es JSON
+])
+def test_payload_que_no_se_puede_reenviar_va_a_fallidos(client, session_factory, settings, clock, raw):
+    event_id = post_webhook(client, raw=raw, event="ping").json()["id"]
+    http, _ = make_http([200])
+    run(session_factory, settings, http, clock)
+    ev = client.get(f"/api/events/{event_id}").json()
+    assert ev["status"] == "dead" and "payload no procesable" in ev["last_error"]
+    assert ev["outbound"] == {}

@@ -1,3 +1,5 @@
+import asyncio
+
 from sqlalchemy import select
 
 from app.config import load_settings
@@ -42,6 +44,24 @@ def test_cuerpo_grande_413(client, session_factory):
     r = post_webhook(client, raw=b"x" * 5000)
     assert r.status_code == 413
     assert count(session_factory) == 0
+
+
+def test_cuerpo_por_trozos_se_corta_en_el_limite(client):
+    """Sin Content-Length no se debe leer entero un cuerpo que ni siquiera está firmado."""
+    leidos, enviados = [], []
+
+    async def receive():
+        leidos.append(1)
+        return {"type": "http.request", "body": b"x" * 1000, "more_body": len(leidos) < 100}
+
+    async def send(message):
+        enviados.append(message)
+
+    scope = {"type": "http", "method": "POST", "path": "/webhooks/github", "raw_path": b"/webhooks/github",
+             "query_string": b"", "headers": [(b"transfer-encoding", b"chunked")]}
+    asyncio.run(client.app(scope, receive, send))
+    assert enviados[0]["status"] == 413
+    assert len(leidos) == 3  # el límite de las pruebas son 2000 bytes
 
 
 def test_json_invalido_con_firma_valida_400(client):

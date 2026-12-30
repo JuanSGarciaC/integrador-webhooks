@@ -47,8 +47,8 @@ def process_once(session_factory: sessionmaker, settings: Settings, http: httpx.
         try:
             body = outbound(settings.downstream_format, ev.id, ev.event_type, json.loads(ev.payload),
                             ev.received_at.isoformat())
-        except (AttributeError, TypeError) as exc:
-            # Payload firmado pero con tipos inesperados: reintentar no lo arregla y no debe tumbar al worker.
+        except (AttributeError, TypeError, ValueError) as exc:
+            # Payload firmado pero con tipos o valores inesperados: reintentar no lo arregla y no debe tumbar al worker.
             status, error, retry_after, ms = None, f"payload no procesable: {exc}", None, 0
             outcome = Outcome.DEAD
         else:
