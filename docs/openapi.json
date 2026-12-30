@@ -500,6 +500,16 @@
             },
             "description": "Unauthorized"
           },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
           "422": {
             "description": "Unprocessable Entity"
           },
